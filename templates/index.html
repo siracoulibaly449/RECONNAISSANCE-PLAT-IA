@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reconnaissance de plats</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ── Variables ── */
+        :root {
+            --ink:        #1a1625;
+            --bg:         #f7f6fb;
+            --surface:    #ffffff;
+            --surface-2:  #f2f0f9;
+            --border:     rgba(0,0,0,0.08);
+            --border-md:  rgba(0,0,0,0.13);
+            --accent:     #7c3aed;
+            --accent-lt:  rgba(124,58,237,0.06);
+            --accent-bd:  rgba(124,58,237,0.18);
+            --muted:      #6b6780;
+            --radius-md:  10px;
+            --radius-lg:  16px;
+            --radius-xl:  20px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+            padding: 52px 20px 80px;
+        }
+
+        /* ── Layout ── */
+        .app { max-width: 580px; margin: 0 auto; }
+
+        /* ── Header ── */
+        .header { text-align: center; margin-bottom: 44px; }
+
+        .header-eyebrow {
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .header-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 46px;
+            font-weight: 400;
+            line-height: 1.05;
+            color: var(--ink);
+        }
+
+        .header-title em {
+            font-style: italic;
+            color: var(--accent);
+        }
+
+        .header-line {
+            width: 32px;
+            height: 2px;
+            background: var(--accent);
+            margin: 16px auto 0;
+            border-radius: 2px;
+        }
+
+        /* ── Card ── */
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius-xl);
+            border: 0.5px solid var(--border-md);
+            overflow: hidden;
+        }
+
+        /* ── Tabs ── */
+        .tabs { display: flex; border-bottom: 0.5px solid var(--border-md); }
+
+        .tab {
+            flex: 1;
+            padding: 16px;
+            background: none;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -0.5px;
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            background: var(--surface);
+        }
+
+        .tab:hover:not(.active) {
+            color: var(--ink);
+            background: var(--surface-2);
+        }
+
+        /* ── Panels ── */
+        .panel { display: none; padding: 28px; }
+        .panel.active { display: block; }
+
+        /* ── Drop Zone ── */
+        .drop-zone {
+            border: 1.5px dashed var(--border-md);
+            border-radius: var(--radius-lg);
+            padding: 44px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--surface-2);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: var(--accent);
+            background: var(--accent-lt);
+        }
+
+        .drop-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: var(--surface);
+            border: 0.5px solid var(--border-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 22px;
+        }
+
+        .drop-text {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.8;
+        }
+
+        .drop-text span {
+            color: var(--accent);
+            font-weight: 500;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        /* ── Webcam ── */
+        .cam-box {
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 0.5px solid var(--border-md);
+            background: var(--surface-2);
+        }
+
+        #video {
+            width: 100%;
+            display: block;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+        }
+
+        .cam-bar {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            background: var(--surface-2);
+            border-top: 0.5px solid var(--border);
+        }
+
+        .cam-err {
+            font-size: 12px;
+            color: #b91c1c;
+            padding: 10px 14px;
+            background: #fef2f2;
+            border-top: 0.5px solid #fca5a5;
+            display: none;
+        }
+
+        /* ── Buttons ── */
+        .btn-sec {
+            flex: 1;
+            padding: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            border-radius: var(--radius-md);
+            border: 0.5px solid var(--border-md);
+            background: var(--surface);
+            color: var(--ink);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-sec:hover { background: var(--surface-2); }
+
+        .btn-prim {
+            flex: 1;
+            padding: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            border-radius: var(--radius-md);
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+
+        .btn-prim:hover { opacity: 0.88; }
+
+        /* ── Preview ── */
+        .preview-wrap { margin-top: 20px; display: none; }
+
+        .preview-label {
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .preview-img {
+            width: 100%;
+            max-height: 220px;
+            object-fit: cover;
+            border-radius: var(--radius-md);
+            border: 0.5px solid var(--border-md);
+            display: block;
+        }
+
+        /* ── Submit ── */
+        .submit-btn {
+            width: 100%;
+            margin-top: 14px;
+            padding: 18px 24px;
+            background: var(--ink);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-lg);
+            font-family: 'Playfair Display', serif;
+            font-size: 19px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .submit-btn:hover { opacity: 0.85; }
+
+        .submit-btn .arrow {
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 300;
+            opacity: 0.5;
+        }
+
+        /* ── Result ── */
+        .result-wrap { margin-top: 24px; }
+
+        .result-card {
+            background: var(--surface);
+            border-radius: var(--radius-xl);
+            border: 0.5px solid var(--border-md);
+            overflow: hidden;
+        }
+
+        .result-hero {
+            padding: 24px 28px;
+            background: var(--accent-lt);
+            border-bottom: 0.5px solid var(--accent-bd);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .result-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .result-tag-label {
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        .result-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 30px;
+            font-weight: 600;
+            color: var(--ink);
+            line-height: 1.1;
+        }
+
+        .result-confidence {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .result-confidence span {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        /* ── Ingredients ── */
+        .ingr-section { padding: 20px 28px; }
+
+        .ingr-label {
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .ingr-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+        .ingr-pill {
+            font-size: 12px;
+            background: var(--surface-2);
+            border: 0.5px solid var(--border-md);
+            border-radius: 99px;
+            padding: 5px 14px;
+            color: var(--ink);
+        }
+
+        /* ── Preparation ── */
+        .prep-section {
+            padding: 20px 28px;
+            border-top: 0.5px solid var(--border);
+        }
+
+        .prep-label {
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .prep-list { list-style: none; padding: 0; margin: 0; }
+
+        .prep-step {
+            display: flex;
+            gap: 14px;
+            padding: 10px 0;
+            border-bottom: 0.5px solid var(--border);
+            align-items: flex-start;
+        }
+
+        .prep-step:last-child { border-bottom: none; }
+
+        .prep-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent-lt);
+            color: var(--accent);
+            border: 0.5px solid var(--accent-bd);
+            font-size: 11px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .prep-text {
+            font-size: 13px;
+            color: var(--ink);
+            line-height: 1.65;
+            padding-top: 3px;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+
+    <!-- Header -->
+    <div class="header">
+        <p class="header-eyebrow">Intelligence culinaire</p>
+        <h1 class="header-title">Reconnais<em>sance</em><br>de plats</h1>
+        <div class="header-line"></div>
+    </div>
+
+    <!-- Form -->
+    <form method="POST" enctype="multipart/form-data" id="mainForm">
+
+        <div class="card">
+            <div class="tabs">
+                <button type="button" class="tab active" id="tabUpload" onclick="switchTab('upload')">Depuis un fichier</button>
+                <button type="button" class="tab" id="tabWebcam" onclick="switchTab('webcam')">Depuis la webcam</button>
+            </div>
+
+            <!-- Upload panel -->
+            <div class="panel active" id="panelUpload">
+                <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                    <div class="drop-icon">🍽️</div>
+                    <p class="drop-text">Glissez une photo ici<br>ou <span>parcourez vos fichiers</span></p>
+                    <input type="file" name="file" accept="image/*" id="fileInput" style="display:none">
+                </div>
+                <div class="preview-wrap" id="previewWrapUp">
+                    <p class="preview-label">Aperçu</p>
+                    <img class="preview-img" id="previewUp" src="" alt="aperçu">
+                </div>
+            </div>
+
+            <!-- Webcam panel -->
+            <div class="panel" id="panelWebcam">
+                <div class="cam-box">
+                    <video id="video" autoplay playsinline></video>
+                    <p class="cam-err" id="camErr">Impossible d'accéder à la caméra — vérifiez les permissions.</p>
+                    <div class="cam-bar">
+                        <button type="button" class="btn-sec" id="btnStart" onclick="startCam()">🎥 Démarrer</button>
+                        <button type="button" class="btn-sec" id="btnCapture" onclick="capture()" style="display:none">📸 Capturer</button>
+                        <button type="button" class="btn-sec" id="btnRetake" onclick="retake()" style="display:none">🔄 Reprendre</button>
+                    </div>
+                </div>
+                <div class="preview-wrap" id="previewWrapCam">
+                    <p class="preview-label">Aperçu</p>
+                    <img class="preview-img" id="previewCam" src="" alt="aperçu">
+                </div>
+                <input type="hidden" name="captured_image" id="capturedImage">
+            </div>
+        </div>
+
+        <button type="submit" class="submit-btn">
+            Identifier ce plat <span class="arrow">→</span>
+        </button>
+
+    </form>
+     <!-- Restore preview after POST -->
+   {% if image_url %}
+<div style="margin-top: 20px;">
+    <p class="preview-label">Image analysée</p>
+    <img src="{{ image_url }}" 
+         style="width:100%; max-height:260px; object-fit:cover; border-radius:var(--radius-md); border:0.5px solid var(--border-md); display:block;">
+</div>
+{% endif %}
+
+{% if prediction or ingredients %}
+<div class="result-wrap">
+    {% endif %}
+    <!-- Result (Jinja2) -->
+    {% if prediction or ingredients %}
+    <div class="result-wrap">
+        <div class="result-card">
+
+            {% if prediction %}
+            <div class="result-hero">
+                <div class="result-dot"></div>
+                <div>
+                    <p class="result-tag-label">Plat identifié</p>
+                    <p class="result-name">{{ prediction }}</p>
+                    <p class="result-confidence">Confiance : <span>{{ confidence }}%</span></p>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if ingredients %}
+            <div class="ingr-section">
+                <p class="ingr-label">Ingrédients</p>
+                <div class="ingr-list">
+                    {% for item in ingredients %}
+                    <span class="ingr-pill">{{ item }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if preparation %}
+            <div class="prep-section">
+                <span class="prep-label">Préparation</span>
+                <ol class="prep-list">
+                    {% for step in preparation %}
+                    <li class="prep-step">
+                        <span class="prep-num">{{ loop.index }}</span>
+                        <span class="prep-text">{{ step }}</span>
+                    </li>
+                    {% endfor %}
+                </ol>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+    {% endif %}
+
+   
+
+</div>
+
+<canvas id="canvas" style="display:none"></canvas>
+
+<script>
+    let stream = null;
+
+    /* Tab switch */
+    function switchTab(tab) {
+        ['upload', 'webcam'].forEach(t => {
+            const id = t[0].toUpperCase() + t.slice(1);
+            document.getElementById('panel' + id).classList.toggle('active', t === tab);
+            document.getElementById('tab' + id).classList.toggle('active', t === tab);
+        });
+        if (tab !== 'webcam' && stream) {
+            stream.getTracks().forEach(t => t.stop());
+            stream = null;
+        }
+    }
+
+    /* File upload preview */
+    document.getElementById('fileInput').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (f) showPreview(URL.createObjectURL(f), 'Up');
+    });
+
+    /* Drag & drop */
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz.addEventListener('drop', e => {
+        e.preventDefault();
+        dz.classList.remove('drag-over');
+        const f = e.dataTransfer.files[0];
+        if (f && f.type.startsWith('image/')) {
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            document.getElementById('fileInput').files = dt.files;
+            showPreview(URL.createObjectURL(f), 'Up');
+        }
+    });
+
+    /* Webcam */
+    async function startCam() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            document.getElementById('video').srcObject = stream;
+            document.getElementById('camErr').style.display = 'none';
+            document.getElementById('btnStart').style.display = 'none';
+            document.getElementById('btnCapture').style.display = '';
+        } catch (e) {
+            document.getElementById('camErr').style.display = 'block';
+        }
+    }
+
+    function capture() {
+        const v = document.getElementById('video');
+        const c = document.getElementById('canvas');
+        c.width = v.videoWidth;
+        c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0);
+        const url = c.toDataURL('image/jpeg', 0.92);
+        document.getElementById('capturedImage').value = url;
+        showPreview(url, 'Cam');
+        v.pause();
+        if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+        document.getElementById('btnCapture').style.display = 'none';
+        document.getElementById('btnRetake').style.display = '';
+    }
+
+    function retake() {
+        document.getElementById('capturedImage').value = '';
+        document.getElementById('previewWrapCam').style.display = 'none';
+        document.getElementById('btnRetake').style.display = 'none';
+        document.getElementById('btnStart').style.display = '';
+    }
+
+    function showPreview(url, suffix) {
+        document.getElementById('previewWrap' + suffix).style.display = 'block';
+        document.getElementById('preview' + suffix).src = url;
+    }
+
+    window.addEventListener('beforeunload', () => {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+    });
+</script>
+</body>
+</html>
